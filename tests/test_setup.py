@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -64,12 +65,44 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(args[args.index("--cuda-graph-backend-prefill") + 1], "disabled")
             self.assertNotIn("--allow-auto-truncate", args)
 
+    def test_sparse_cleanup_removes_only_byte_identical_upstream_pdf(self):
+        script = (ROOT / "scripts/setup.sh").read_text()
+        cleanup = script.split(".venv/bin/python - <<'PY'\n", 1)[1].split("\nPY", 1)[0]
+        for edited in (False, True):
+            with self.subTest(edited=edited), tempfile.TemporaryDirectory() as folder:
+                folder = Path(folder)
+                repo = folder / "vendor/unlimited-ocr"
+                repo.mkdir(parents=True)
+                subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+                (repo / ".gitattributes").write_text("*.whl filter=lfs diff=lfs merge=lfs -text\n")
+                (repo / "README.md").write_text("Upstream fixture\n")
+                paper = repo / "Unlimited-OCR.pdf"
+                original = b"%PDF-1.4\nupstream paper\n"
+                paper.write_bytes(original)
+                subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+                subprocess.run(["git", "-C", str(repo), "-c", "user.name=Setup test",
+                    "-c", "user.email=setup@example.invalid", "-c", "commit.gpgsign=false",
+                    "commit", "-qm", "Fixture"], check=True)
+                subprocess.run(["git", "-C", str(repo), "sparse-checkout", "set", "--no-cone",
+                    "/.gitattributes", "/README.md"], check=True)
+                # Reproduce an out-of-sparse paper left by upstream's mismatched LFS attributes.
+                contents = original + b"local edit\n" if edited else original
+                paper.write_bytes(contents)
+                result = subprocess.run([sys.executable, "-c", cleanup], cwd=folder,
+                    check=True, text=True, capture_output=True)
+                if edited:
+                    self.assertEqual(paper.read_bytes(), contents)
+                    self.assertIn("Preserving locally edited", result.stderr)
+                else:
+                    self.assertFalse(paper.exists())
+                self.assertTrue((repo / ".gitattributes").is_file())
+
     def test_setup_downloads_only_the_custom_wheel_before_installing_it(self):
         script = (ROOT / "scripts/setup.sh").read_text()
         self.assertIn("GIT_LFS_SKIP_SMUDGE=1 git submodule update --init --recursive", script)
         self.assertIn('lfs pull --include="$wheel" --exclude=""', script)
         self.assertIn("sparse-checkout set --no-cone", script)
-        self.assertIn("/LICENSE /README.md /infer.py /utils/ /wheel/", script)
+        self.assertIn("/.gitattributes /LICENSE /README.md /infer.py /utils/ /wheel/", script)
         self.assertIn('"vendor/unlimited-ocr/$wheel"', script)
         self.assertIn("huggingface_hub", script)
         self.assertNotIn("--no-deps", script)

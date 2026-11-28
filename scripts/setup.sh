@@ -5,13 +5,31 @@ for tool in git uv; do
   command -v "$tool" >/dev/null || { printf 'Install %s before running setup. See README.md.\n' "$tool" >&2; exit 1; }
 done
 git lfs version >/dev/null || { printf 'Install git-lfs before running setup. See README.md.\n' >&2; exit 1; }
+uv venv --python 3.10 --allow-existing .venv
 GIT_LFS_SKIP_SMUDGE=1 git submodule update --init --recursive
 # The upstream PDF has mismatched LFS attributes; keep only the code and wheel needed here.
 GIT_LFS_SKIP_SMUDGE=1 git -C vendor/unlimited-ocr sparse-checkout set --no-cone \
-  /LICENSE /README.md /infer.py /utils/ /wheel/
+  /.gitattributes /LICENSE /README.md /infer.py /utils/ /wheel/
+.venv/bin/python - <<'PY'
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+repo = Path("vendor/unlimited-ocr")
+paper = repo / "Unlimited-OCR.pdf"
+if paper.is_file():
+    expected = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD:Unlimited-OCR.pdf"], text=True).strip()
+    actual = subprocess.check_output(["git", "-C", str(repo), "hash-object", "--no-filters", "Unlimited-OCR.pdf"], text=True).strip()
+    if actual == expected:
+        paper.unlink()
+        subprocess.run(["git", "-C", str(repo), "sparse-checkout", "reapply"],
+            env={**os.environ, "GIT_LFS_SKIP_SMUDGE": "1"}, check=True)
+    else:
+        print("Preserving locally edited upstream Unlimited-OCR.pdf; the submodule may remain dirty.", file=sys.stderr)
+PY
 wheel=wheel/sglang-0.5.20.dev13+g75b9b06b02-py3-none-any.whl
 git -C vendor/unlimited-ocr lfs pull --include="$wheel" --exclude=""
-uv venv --python 3.10 --allow-existing .venv
 .venv/bin/python - "vendor/unlimited-ocr/$wheel" <<'PY'
 import sys
 import zipfile
