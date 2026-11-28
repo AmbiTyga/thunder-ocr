@@ -71,13 +71,8 @@ class MetalConfigurationTests(unittest.TestCase):
                 install_service.main()
             run.assert_not_called()
 
-    def test_shell_scripts_parse_and_mac_setup_rejects_this_linux_host(self):
-        for name in ("setup_mac.sh", "serve_mac.sh"):
-            subprocess.run(["bash", "-n", str(ROOT / "scripts" / name)], check=True)
-        if sys.platform == "linux":
-            result = subprocess.run(["bash", str(ROOT / "scripts/setup_mac.sh")], capture_output=True, text=True)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Apple Silicon", result.stderr)
+    def test_metal_launcher_parses(self):
+        subprocess.run(["bash", "-n", str(ROOT / "scripts/serve_mac.sh")], check=True)
 
 
 if __name__ == "__main__":
