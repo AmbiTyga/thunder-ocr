@@ -53,7 +53,7 @@ class SetupTests(unittest.TestCase):
             (model / "model.safetensors.index.json").write_text("{}")
             # Substitute only the final executable: exercise the real shell expansion and argv.
             script = (ROOT / "scripts/serve.sh").read_text().replace(
-                'exec .venv/bin/python', 'exec python3 -c \'import json,sys; print(json.dumps(sys.argv[1:]))\'')
+                'exec "${UOCR_SERVER_PYTHON:-.venv/bin/python}"', 'exec python3 -c \'import json,sys; print(json.dumps(sys.argv[1:]))\'')
             result = subprocess.run(["bash", "-c", script, str(ROOT / "scripts/serve.sh")], cwd=ROOT,
                 env={**os.environ, "UOCR_MODEL_DIR": str(model)}, capture_output=True, text=True, check=True)
             args = json.loads(result.stdout)

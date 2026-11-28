@@ -151,7 +151,8 @@ class Jobs:
         with requests.Session() as session:
             session.trust_env = False
             started = self.model is not None and self.model.poll() is None
-            for _ in range(600):
+            # First launch can include a multi-GB model download and runtime installation.
+            for _ in range(3600):
                 if self.cancelled.is_set():
                     return
                 try:
@@ -168,8 +169,7 @@ class Jobs:
                         if not listening:
                             log = open(self.folder / "server.log", "ab")
                             try:
-                                script = "serve_mac.sh" if sys.platform == "darwin" else "serve.sh"
-                                self.model = subprocess.Popen(["bash", str(ROOT / "scripts" / script)],
+                                self.model = subprocess.Popen([sys.executable, str(ROOT / "app/runtime.py")],
                                     cwd=ROOT, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
                             finally:
                                 log.close()
@@ -179,7 +179,7 @@ class Jobs:
                 if self.model is not None and self.model.poll() is not None:
                     raise RuntimeError("The OCR server failed to start. See the service's server.log.")
                 self.cancelled.wait(1)
-        raise RuntimeError("The OCR server did not become ready within 10 minutes.")
+        raise RuntimeError("The OCR server setup did not become ready within one hour. See server.log.")
 
     def _run(self, job_id):
         result_seen = False

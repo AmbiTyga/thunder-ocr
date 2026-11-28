@@ -49,6 +49,8 @@ UOCR_PYTHON="$PWD/.venv-mac/bin/python" ./target/debug/thunder-ocr
 
 The daemon starts the native MPS server when needed and reuses a healthy configured `UOCR_URL` (default `http://127.0.0.1:10000`). `UOCR_MODEL_DIR` selects another model location. An existing server must be checked for the correct device before Metal testing.
 
+On Linux, the daemon prefers a GPU-capable Kiri/Docker container and otherwise uses the native user-local runtime. It downloads missing model files only when required, defaults to the user's Thunder OCR data directory, and uses system authentication if Kiri's service needs starting. See [automatic runtime setup](AGENTS.md#automatic-application-runtime). Kiri 0.2.2 on the tested Linux host supports tooling/downloads but rejects GPU requests.
+
 One extraction runs at a time. Closing the window offers **Stop and close**, **Continue in background**, or **Cancel**. Keep the native daemon running when the window closes. This branch has no launchd installer or signed `.app` bundle. The Linux systemd installer is not a Mac setup method.
 
 ## Autosave and export

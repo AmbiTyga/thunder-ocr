@@ -20,7 +20,7 @@ fi
 "${ENGINE[@]}" info
 ```
 
-Keep using the same Bash terminal so the `ENGINE` array stays available. Kiri is not installed on the Linux development host; its fallback is Docker. Recheck the target Mac rather than assuming the same engine exists there.
+Keep using the same Bash terminal so the `ENGINE` array stays available. Detect engines on the target machine each time. On Linux, Kiri uses a privileged system service; start it with `sudo systemctl enable --now kiri.service` in an interactive terminal. Its normal `kiri` group grants control of that privileged engine: obtain explicit approval before adding anyone to it. Never capture or pipe passwords. If a container build hits Kiri's bridge DNS failure, use a dedicated BuildKit builder with `--driver-opt network=host` and build with `--network host --load` on Linux.
 
 ## 2. Build the Mac tooling image and download the model
 
@@ -31,7 +31,7 @@ If the repository is not cloned, run the clone and `cd` lines from its parent di
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone --branch mac https://github.com/AmbiTyga/thunder-ocr.git
 cd thunder-ocr
-"${ENGINE[@]}" build -f Dockerfile.mac -t thunder-ocr-tools:mac .
+"${ENGINE[@]}" build --load -f Dockerfile.mac -t thunder-ocr-tools:mac .
 "${ENGINE[@]}" run --rm thunder-ocr-tools:mac
 ```
 
@@ -41,6 +41,7 @@ Download weights to a persistent host directory. The container runs as your UID/
 mkdir -p models
 "${ENGINE[@]}" run --rm \
   --user "$(id -u):$(id -g)" \
+  --env HF_HOME=/tmp/huggingface \
   --mount "type=bind,src=$PWD/models,dst=/workspace/models" \
   thunder-ocr-tools:mac python scripts/download_model.py
 ```
@@ -55,6 +56,18 @@ If the model files already exist, verify them before considering another downloa
 ```
 
 The downloader pins `baidu/Unlimited-OCR-2` to `cb16b920ec2249c4b280f3aa67942e00b5099122` and verifies the indexed shards. It downloads about 6.69 GB. For an existing model directory, mount it at `/workspace/models/Unlimited-OCR-2` and run its verification before downloading again. A public download does not require a token; never put credentials in a Dockerfile or image layer.
+
+## Automatic application runtime
+
+The daemon starts `app/runtime.py` when a local model server is needed. It chooses a healthy Kiri engine first, otherwise Docker, checks the actual GPU-request support, and uses the CUDA container when supported. The tested Kiri 0.2.2 Linux engine rejects GPU requests, so OCR falls back to native Python while Kiri handles downloads. On Apple Silicon, inference always stays native Metal. An already healthy configured server is reused.
+
+The application's default model location is `$XDG_DATA_HOME/thunder-ocr/models/Unlimited-OCR-2` (normally `~/.local/share/thunder-ocr/models/Unlimited-OCR-2`); `UOCR_MODEL_DIR` overrides it. Indexed weights are checked first; download happens only when missing/incomplete. Container download uses a writable ephemeral Hugging Face cache and mounts only the weights directory, running as the user's UID/GID. Linux Kiri downloads use host networking to avoid its bridge DNS failure.
+
+An existing native `.venv` is reused. If no container GPU or complete native Linux runtime is available, a standard Python/pip environment is installed under `$XDG_DATA_HOME/thunder-ocr/runtime`, using the pinned submodule wheel. This does not use uv and requires Python's venv/pip support on the host. Mac runtime installation remains the explicit native Metal procedure below. Missing source/LFS wheels and failed installs surface errors instead of starting a partial runtime.
+
+When installed Kiri's Linux service is stopped, the app may request `pkexec systemctl start kiri.service`; the system's polkit agent asks for authentication. Canceling authentication permits the local fallback. The app never reads a password or runs the GUI as root. Missing OS prerequisites still require an ordinary interactive administrator install.
+
+Do not erase history, original PDFs, or model files during routine setup. A fresh-install/history reset is destructive and requires an explicit user request; it is not part of the downloader or application startup.
 
 ## 3. Install native Metal using Python and pip, without uv
 

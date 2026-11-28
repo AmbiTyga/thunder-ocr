@@ -177,7 +177,7 @@ print(json.dumps({"kind":"result", "markdown":"Useful text", "raw":"<PAGE>Useful
                     probe.return_value.__enter__.return_value.connect_ex.return_value = 111
                     launch.return_value.poll.return_value = None
                     daemon.Jobs._ensure_server(self.jobs, {"url": "http://127.0.0.1:10000"})
-                    self.assertEqual(launch.call_args.args[0], ["bash", str(daemon.ROOT / "scripts" / script)])
+                    self.assertEqual(launch.call_args.args[0], [sys.executable, str(daemon.ROOT / "app/runtime.py")])
         self.jobs.model = None
 
     def test_user_service_has_private_storage_and_runs_the_repo_venv(self):

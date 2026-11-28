@@ -16,7 +16,7 @@ export SGLANG_UOCR_SHM_WRAP_MODEL_DATA=1
 export SGLANG_UOCR_SHM_WRAP_MIN_MB=1
 export SGLANG_VLM_CACHE_SIZE_MB=0
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-exec .venv/bin/python -m sglang.launch_server \
+exec "${UOCR_SERVER_PYTHON:-.venv/bin/python}" -m sglang.launch_server \
   --model-path "$model_dir" \
   --served-model-name Unlimited-OCR-2 \
   --trust-remote-code \
