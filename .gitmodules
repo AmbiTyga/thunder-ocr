@@ -1,0 +1,6 @@
+[submodule "vendor/unlimited-ocr"]
+	path = vendor/unlimited-ocr
+	url = https://github.com/baidu/Unlimited-OCR.git
+[submodule "vendor/rune"]
+	path = vendor/rune
+	url = https://github.com/anomalyco/rune.git

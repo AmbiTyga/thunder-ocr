@@ -1,0 +1,12 @@
+[
+  {
+    "t": 0.1,
+    "type": "tap",
+    "key": "view-mode/segment1"
+  },
+  {
+    "t": 0.5,
+    "type": "tap",
+    "key": "view-mode/segment2"
+  }
+]
