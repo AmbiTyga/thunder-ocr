@@ -65,6 +65,8 @@ The application's default model location is `$XDG_DATA_HOME/thunder-ocr/models/U
 
 An existing native `.venv` is reused. If no container GPU or complete native Linux runtime is available, a standard Python/pip environment is installed under `$XDG_DATA_HOME/thunder-ocr/runtime`, using the pinned submodule wheel. This does not use uv and requires Python's venv/pip support on the host. Mac runtime installation remains the explicit native Metal procedure below. Missing source/LFS wheels and failed installs surface errors instead of starting a partial runtime.
 
+Native Linux inference also requires the CUDA 13 development toolkit: SGLang compiles vision kernels using `nvcc`. `serve.sh` selects an executable compiler from `CUDA_HOME`, `CUDA_PATH`, `PATH`, or `/usr/local/cuda*`, then exports the resolved toolkit for the user service. A driver and Python CUDA runtime alone are insufficient; validate a real JIT kernel when changing the toolkit.
+
 When installed Kiri's Linux service is stopped, the app may request `pkexec systemctl start kiri.service`; the system's polkit agent asks for authentication. Canceling authentication permits the local fallback. The app never reads a password or runs the GUI as root. Missing OS prerequisites still require an ordinary interactive administrator install.
 
 Do not erase history, original PDFs, or model files during routine setup. A fresh-install/history reset is destructive and requires an explicit user request; it is not part of the downloader or application startup.

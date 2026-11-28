@@ -2,6 +2,24 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$PWD/.venv/bin:$PATH"
+# User services do not inherit the interactive shell's CUDA configuration.
+nvcc_path=$(command -v nvcc || true)
+cuda_candidates=("${CUDA_HOME:-}" "${CUDA_PATH:-}")
+if [[ -n "$nvcc_path" ]]; then
+  cuda_candidates+=("$(dirname "$(dirname "$nvcc_path")")")
+fi
+cuda_candidates+=(/usr/local/cuda /usr/local/cuda-*)
+for cuda_dir in "${cuda_candidates[@]}"; do
+  if [[ -n "$cuda_dir" && -x "$cuda_dir/bin/nvcc" ]]; then
+    export CUDA_HOME="$cuda_dir"
+    break
+  fi
+done
+if [[ ! -x "${CUDA_HOME:-/usr/local/cuda}/bin/nvcc" ]]; then
+  printf 'CUDA compiler missing. Install a CUDA 13 toolkit or set CUDA_HOME to a toolkit containing bin/nvcc.\n' >&2
+  exit 1
+fi
+export PATH="$CUDA_HOME/bin:$PATH"
 model_dir=${UOCR_MODEL_DIR:-$PWD/models/Unlimited-OCR-2}
 if [[ ! -f "$model_dir/model.safetensors.index.json" ]]; then
   printf 'Model files are missing in %s. Run .venv/bin/python scripts/download_model.py first.\n' "$model_dir" >&2

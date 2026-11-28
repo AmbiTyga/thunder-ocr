@@ -51,11 +51,15 @@ class SetupTests(unittest.TestCase):
             model = folder / "cached model"
             model.mkdir()
             (model / "model.safetensors.index.json").write_text("{}")
+            toolkit = folder / "cuda toolkit"
+            (toolkit / "bin").mkdir(parents=True)
+            (toolkit / "bin/nvcc").write_text("#!/bin/sh\nexit 0\n")
+            (toolkit / "bin/nvcc").chmod(0o755)
             # Substitute only the final executable: exercise the real shell expansion and argv.
             script = (ROOT / "scripts/serve.sh").read_text().replace(
                 'exec "${UOCR_SERVER_PYTHON:-.venv/bin/python}"', 'exec python3 -c \'import json,sys; print(json.dumps(sys.argv[1:]))\'')
             result = subprocess.run(["bash", "-c", script, str(ROOT / "scripts/serve.sh")], cwd=ROOT,
-                env={**os.environ, "UOCR_MODEL_DIR": str(model)}, capture_output=True, text=True, check=True)
+                env={**os.environ, "UOCR_MODEL_DIR": str(model), "CUDA_HOME": str(toolkit)}, capture_output=True, text=True, check=True)
             args = json.loads(result.stdout)
             self.assertEqual(args[args.index("--model-path") + 1], str(model))
             self.assertEqual(args[args.index("--served-model-name") + 1], "Unlimited-OCR-2")
@@ -63,6 +67,15 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(args[args.index("--cuda-graph-backend-decode") + 1], "disabled")
             self.assertEqual(args[args.index("--cuda-graph-backend-prefill") + 1], "disabled")
             self.assertNotIn("--allow-auto-truncate", args)
+
+            # A service with a stale CUDA_HOME must recover using nvcc on PATH.
+            probe = script.replace('print(json.dumps(sys.argv[1:]))',
+                'print(json.dumps(__import__("os").environ["CUDA_HOME"]))')
+            result = subprocess.run(["bash", "-c", probe, str(ROOT / "scripts/serve.sh")], cwd=ROOT,
+                env={**os.environ, "UOCR_MODEL_DIR": str(model), "CUDA_HOME": str(folder / "missing"),
+                     "CUDA_PATH": "", "PATH": str(toolkit / "bin") + os.pathsep + os.environ["PATH"]},
+                capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(result.stdout), str(toolkit))
 
 
 
