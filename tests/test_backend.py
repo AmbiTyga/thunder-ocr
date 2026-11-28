@@ -102,6 +102,14 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(events[-1]["raw"], raw)
             self.assertFalse(client.trust_env)
 
+    def test_platform_page_guard_matches_the_serving_configuration(self):
+        for system, cap in (("darwin", 8000), ("linux", 20000)):
+            with self.subTest(system=system), patch.object(sys, "platform", system), patch("requests.Session") as session:
+                client = session.return_value.__enter__.return_value
+                client.post.return_value = stream("<PAGE>Text")
+                self.capture(backend.extract_pdf, self.pdf, "http://localhost:10000")
+                self.assertEqual(client.post.call_args.kwargs["json"]["custom_params"]["max_page_tokens"], cap)
+
     def test_truncation_keeps_result_but_reports_incomplete(self):
         with patch("requests.Session") as session:
             session.return_value.__enter__.return_value.post.return_value = stream("partial", "length")

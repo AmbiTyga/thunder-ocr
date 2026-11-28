@@ -154,7 +154,8 @@ def extract_pdf(path, url, cache=None):
         payload.update(stream=True)
         if os.environ.get("UOCR_JOB_ID"):
             payload["rid"] = os.environ["UOCR_JOB_ID"]
-        payload["custom_params"].update(page_token_id=128827, eos_token_id=1, max_page_tokens=20000)
+        payload["custom_params"].update(page_token_id=128827, eos_token_id=1,
+            max_page_tokens=8000 if sys.platform == "darwin" else 20000)
         with requests.Session() as session:
             session.trust_env = False
             emit("status", message="Waiting for Unlimited-OCR 2…")

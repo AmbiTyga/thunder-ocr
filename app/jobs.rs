@@ -48,7 +48,7 @@ fn socket_path() -> PathBuf {
 
 fn request(value: Value) -> Result<Value, String> {
     let mut stream = UnixStream::connect(socket_path()).map_err(|e| {
-        format!("Cannot reach the background service: {e}. Run scripts/install_service.py.")
+        format!("Cannot reach the background service: {e}. See README.md for daemon startup instructions.")
     })?;
     stream
         .set_read_timeout(Some(Duration::from_secs(15)))

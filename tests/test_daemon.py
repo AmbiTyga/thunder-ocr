@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import socket
+import sys
 import tempfile
 import threading
 import time
@@ -145,6 +146,7 @@ print(json.dumps({"kind":"result", "markdown":"Useful text", "raw":"<PAGE>Useful
         with self.assertRaisesRegex(ValueError, "not found"):
             self.jobs.dispatch({"operation":"events", "id":"../another-user"})
 
+    @unittest.skipUnless(sys.platform == "linux", "Linux systemd installer")
     def test_installer_and_runtime_paths_use_thunder_identity(self):
         config = self.root / "config"
         data = self.root / "data-home"
@@ -162,6 +164,21 @@ print(json.dumps({"kind":"result", "markdown":"Useful text", "raw":"<PAGE>Useful
         self.assertIn("target/debug/thunder-ocr", desktop)
         self.assertIn("StartupWMClass=thunder-ocr", desktop)
         self.assertNotIn("unlimited-ocr.service", unit + desktop)
+
+    def test_server_startup_selects_the_platform_launcher(self):
+        import requests
+        for system, script in (("darwin", "serve_mac.sh"), ("linux", "serve.sh")):
+            with self.subTest(system=system):
+                self.jobs.model = None
+                with patch.object(sys, "platform", system), patch.object(daemon.socket, "socket") as probe, \
+                        patch.object(daemon.subprocess, "Popen") as launch, patch.object(self.jobs.cancelled, "wait"):
+                    client = requests.Session.return_value.__enter__.return_value
+                    client.get.side_effect = [requests.ConnectionError(), type("Ready", (), {"status_code": 200})()]
+                    probe.return_value.__enter__.return_value.connect_ex.return_value = 111
+                    launch.return_value.poll.return_value = None
+                    daemon.Jobs._ensure_server(self.jobs, {"url": "http://127.0.0.1:10000"})
+                    self.assertEqual(launch.call_args.args[0], ["bash", str(daemon.ROOT / "scripts" / script)])
+        self.jobs.model = None
 
     def test_user_service_has_private_storage_and_runs_the_repo_venv(self):
         unit = unit_text(Path('/tmp/OCR project%'))

@@ -1,6 +1,6 @@
 # Working on Thunder OCR
 
-Thunder OCR is a Linux desktop client plus a separate per-user OCR daemon. Work from this repository in a normal Bash terminal. Commands below use standard shell background jobs, PIDs, log files, and `wait`; no terminal orchestrator or agent-wrapper CLI is required.
+Thunder OCR is a desktop client plus a separate per-user OCR daemon. On the `mac` branch, read [MACOS.md](MACOS.md) before configuring Apple Silicon; its MPS source build and `.venv-mac` are separate from the Linux CUDA environment. Work from this repository in a normal Bash terminal. Commands below use standard shell background jobs, PIDs, log files, and `wait`; no terminal orchestrator or agent-wrapper CLI is required.
 
 ## Read before changing code
 
@@ -12,7 +12,7 @@ Important boundaries:
 - The model is still **Unlimited-OCR-2**, served with the `unlimited-ocr` chat template. Keep `UOCR_*` environment names compatible with existing integrations.
 - `vendor/rune` and `vendor/unlimited-ocr` are pinned submodules. Do not edit vendor code or update their revisions incidentally.
 - Keep all eight Rune `[patch.crates-io]` paths in the root `Cargo.toml`; dependency-workspace patches do not propagate to the application.
-- The custom upstream SGLang wheel is required. Do not substitute stock SGLang, use `--no-deps`, or overlay incompatible README Transformers/tokenizer pins.
+- Linux CUDA requires the custom upstream SGLang wheel. Apple Silicon uses the pinned official MPS source build in `scripts/setup_mac.sh`. Do not mix these environments, use `--no-deps`, or overlay incompatible Transformers/tokenizer pins.
 - User jobs belong to the daemon, not to a window or a GUI worker thread. A UI disconnect must not cancel a job.
 - Progress comes from prepared pages and emitted page boundaries. Keep waiting indeterminate. A page-opening marker is not proof that its page is complete, and incomplete output must not show a successful 100% extraction.
 - Every processed job autosaves privately. **Save** exports a copy; it must not move, overwrite, or delete the autosaved original. Retain raw OCR alongside display Markdown and partial results.

@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,6 +33,8 @@ WantedBy=default.target
 
 
 def main():
+    if sys.platform != "linux":
+        raise SystemExit("This installer configures Linux systemd. Use the manual macOS daemon commands in MACOS.md.")
     directory = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'systemd/user'
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / 'thunder-ocr.service'

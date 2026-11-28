@@ -1,5 +1,7 @@
 # Thunder OCR
 
+The `mac` branch contains experimental Apple Silicon configuration: see [MACOS.md](MACOS.md) for the pinned SGLang MPS setup, launch settings, and hardware checks. The Linux setup below uses a separate CUDA stack.
+
 A native Linux PDF workspace powered by Baidu's Unlimited-OCR-2 model and Rune. Read the original PDF beside extracted Markdown, equations, or plain text; scrub pages and zoom with vertical sliders; and export the result.
 
 Extraction runs in a separate systemd user service. Closing the window offers **Stop and close**, **Continue in background**, or **Cancel**. The **History** button reopens autosaved jobs, including partial output from stopped or failed extractions. **Save** exports a copy without replacing the autosaved original.

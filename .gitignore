@@ -47,3 +47,6 @@ Thumbs.db
 .env.*
 *.sqlite3*
 *.sock
+
+# Apple Silicon serving environment
+.venv-mac/

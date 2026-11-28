@@ -168,7 +168,8 @@ class Jobs:
                         if not listening:
                             log = open(self.folder / "server.log", "ab")
                             try:
-                                self.model = subprocess.Popen(["bash", str(ROOT / "scripts/serve.sh")],
+                                script = "serve_mac.sh" if sys.platform == "darwin" else "serve.sh"
+                                self.model = subprocess.Popen(["bash", str(ROOT / "scripts" / script)],
                                     cwd=ROOT, stdout=log, stderr=log, stdin=subprocess.DEVNULL)
                             finally:
                                 log.close()
